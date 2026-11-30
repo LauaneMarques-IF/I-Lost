@@ -1,0 +1,166 @@
+<div class="site-shell">
+  <header class="topbar">
+    <div class="topbar-inner">
+      <a class="brand" href="#inicio" aria-label="I Lost — página inicial">
+        <span class="brand-mark" aria-hidden="true"><span></span><span></span><span></span></span>
+        <span class="brand-name">I <strong>Lost</strong></span>
+      </a>
+
+      <nav class="main-nav" aria-label="Navegação principal">
+        <a class="nav-link active" href="#inicio">Início</a>
+        <a class="nav-link" href="#itens">Explorar itens</a>
+        <a class="nav-link" href="#como-funciona">Como funciona</a>
+      </nav>
+
+      <div class="header-actions">
+        <button class="login-button" type="button" (click)="submittedMessage = 'A autenticação será conectada na próxima etapa.'">Entrar</button>
+        <button class="button button-primary button-small" type="button" (click)="openReport('Perdido')">
+          <span class="plus" aria-hidden="true">+</span> Anunciar item
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main id="inicio">
+    <section class="hero-section">
+      <div class="hero-inner">
+        <div class="hero-copy">
+          <div class="eyebrow"><span class="eyebrow-dot"></span> IFAL · Campus Viçosa</div>
+          <h1>Perdeu ou encontrou<br /><span>algo pelo campus?</span></h1>
+          <p class="hero-description">Um lugar simples para conectar quem perdeu um objeto a quem o encontrou.</p>
+          <div class="hero-actions">
+            <button class="button button-primary" type="button" (click)="openReport('Perdido')">
+              <span class="plus" aria-hidden="true">+</span> Perdi um objeto
+            </button>
+            <button class="button button-outline" type="button" (click)="openReport('Encontrado')">
+              Encontrei um objeto <span aria-hidden="true">↗</span>
+            </button>
+          </div>
+          <div class="hero-note"><span class="note-icon" aria-hidden="true">✳</span> Feito para a comunidade do IFAL Viçosa</div>
+        </div>
+
+        <div class="hero-visual" aria-label="Ilustração de objetos encontrados">
+          <div class="visual-sun"></div>
+          <div class="visual-spark spark-one">✳</div>
+          <div class="visual-spark spark-two">✳</div>
+          <div class="floating-note note-top"><span class="mini-icon mint">🧴</span><span><b>Garrafa encontrada</b><small>Biblioteca · há 2 dias</small></span><i></i></div>
+          <div class="object-card">
+            <div class="object-orbit orbit-one"></div><div class="object-orbit orbit-two"></div>
+            <div class="object-backpack">🎒</div>
+            <span class="object-star star-left">✦</span><span class="object-star star-right">✧</span>
+            <div class="object-ground"></div>
+          </div>
+          <div class="floating-note note-bottom"><span class="avatar-stack"><i>J</i><i>M</i><i>L</i></span><span><b>Comunidade conectada</b><small>Um campus mais colaborativo</small></span></div>
+        </div>
+      </div>
+      <div class="hero-bottom-line"><span></span><span>ENCONTRE · DEVOLVA · CONECTE</span><span></span></div>
+    </section>
+
+    <section class="items-section" id="itens">
+      <div class="section-heading">
+        <div>
+          <div class="eyebrow section-eyebrow"><span class="eyebrow-dot"></span> ACHADOS E PERDIDOS</div>
+          <h2>Itens recentes <span class="item-count">{{ filteredItems.length }}</span></h2>
+          <p class="section-description">Veja o que foi perdido ou encontrado no campus.</p>
+        </div>
+        <a class="text-link" href="#itens">Ver todos <span aria-hidden="true">→</span></a>
+      </div>
+
+      <div class="search-panel">
+        <label class="search-field">
+          <span class="search-icon" aria-hidden="true"></span>
+          <input type="search" [(ngModel)]="query" placeholder="Buscar por objeto, lugar ou descrição..." aria-label="Buscar objetos" />
+          <kbd>⌘ K</kbd>
+        </label>
+        <label class="category-select">
+          <span aria-hidden="true">▦</span>
+          <select [(ngModel)]="selectedCategory" aria-label="Filtrar por categoria">
+            @for (category of categories; track category) { <option [value]="category">{{ category }}</option> }
+          </select>
+          <span class="select-chevron" aria-hidden="true">⌄</span>
+        </label>
+      </div>
+
+      <div class="filter-row" role="tablist" aria-label="Tipo de anúncio">
+        <div class="filter-tabs">
+          <button type="button" role="tab" [attr.aria-selected]="selectedFilter === 'Todos'" [class.selected]="selectedFilter === 'Todos'" (click)="selectedFilter = 'Todos'">Todos os itens</button>
+          <button type="button" role="tab" [attr.aria-selected]="selectedFilter === 'Perdido'" [class.selected]="selectedFilter === 'Perdido'" (click)="selectedFilter = 'Perdido'">Perdidos</button>
+          <button type="button" role="tab" [attr.aria-selected]="selectedFilter === 'Encontrado'" [class.selected]="selectedFilter === 'Encontrado'" (click)="selectedFilter = 'Encontrado'">Encontrados</button>
+        </div>
+        <span class="demo-label"><span></span> {{ apiConnected ? 'Dados do sistema' : 'Conteúdo demonstrativo' }}</span>
+      </div>
+
+      <div class="item-grid">
+        @for (item of filteredItems; track item.id) {
+          <article class="item-card">
+            <button class="item-image {{ item.color }}" type="button" (click)="openDetails(item)" [attr.aria-label]="'Ver detalhes: ' + item.title">
+              <span class="item-status" [class.status-lost]="item.type === 'Perdido'">{{ item.type }}</span>
+              <span class="item-emoji" aria-hidden="true">{{ item.icon }}</span>
+              <span class="image-decoration"></span>
+            </button>
+            <div class="item-card-body">
+              <div class="item-meta"><span>{{ item.category }}</span><span class="meta-dot"></span><span>{{ item.date }}</span></div>
+              <h3>{{ item.title }}</h3>
+              <p class="item-location"><span aria-hidden="true">⌖</span>{{ item.location }}</p>
+              <button class="details-link" type="button" (click)="openDetails(item)">Ver detalhes <span aria-hidden="true">→</span></button>
+            </div>
+          </article>
+        } @empty {
+          <div class="empty-state"><span aria-hidden="true">⌕</span><h3>Nenhum item encontrado</h3><p>Tente mudar a busca ou escolher outra categoria.</p></div>
+        }
+      </div>
+
+      <div class="more-items"><span>Mostrando {{ filteredItems.length }} {{ filteredItems.length === 1 ? 'item' : 'itens' }}</span><button type="button" (click)="selectedFilter = 'Todos'; selectedCategory = 'Todas as categorias'; query = ''">Limpar filtros <span aria-hidden="true">↗</span></button></div>
+    </section>
+
+    <section class="how-section" id="como-funciona">
+      <div class="how-heading"><div class="eyebrow"><span class="eyebrow-dot"></span> É BEM SIMPLES</div><h2>Uma pequena ajuda<br />faz diferença.</h2><p>Com alguns passos, um objeto pode voltar para quem é dono dele.</p></div>
+      <div class="steps-grid">
+        <article class="step-card"><span class="step-number">01</span><span class="step-icon">✎</span><h3>Conte pra gente</h3><p>Cadastre o que você perdeu ou encontrou no campus.</p></article>
+        <article class="step-card"><span class="step-number">02</span><span class="step-icon">⌕</span><h3>Encontre o item</h3><p>Pesquise por categoria, local ou nome do objeto.</p></article>
+        <article class="step-card"><span class="step-number">03</span><span class="step-icon">♡</span><h3>Combine a devolução</h3><p>Entre em contato com a equipe responsável pelo campus.</p></article>
+      </div>
+    </section>
+  </main>
+
+  <footer class="footer"><a class="brand footer-brand" href="#inicio"><span class="brand-mark" aria-hidden="true"><span></span><span></span><span></span></span><span class="brand-name">I <strong>Lost</strong></span></a><p>Uma iniciativa para aproximar a comunidade do IFAL Viçosa.</p><span>IFAL · Campus Viçosa</span></footer>
+
+  @if (submittedMessage) { <div class="toast" role="status"><span>✓</span>{{ submittedMessage }}<button type="button" (click)="submittedMessage = ''" aria-label="Fechar aviso">×</button></div> }
+
+  @if (activeModal === 'report') {
+    <div class="modal-backdrop" (click)="closeModal()">
+      <section class="modal-card report-modal" role="dialog" aria-modal="true" aria-labelledby="report-title" (click)="$event.stopPropagation()">
+        <button class="modal-close" type="button" (click)="closeModal()" aria-label="Fechar">×</button>
+        <div class="modal-kicker">IFAL · CAMPUS VIÇOSA</div>
+        <h2 id="report-title">{{ reportType === 'Perdido' ? 'Perdeu um objeto?' : 'Encontrou um objeto?' }}</h2>
+        <p class="modal-intro">Preencha os dados para criar um anúncio demonstrativo.</p>
+        <form (ngSubmit)="submitReport()">
+          <label>Nome do objeto<input name="title" [(ngModel)]="report.title" required maxlength="80" placeholder="Ex.: Garrafa térmica" /></label>
+          <div class="form-row">
+            <label>Categoria<select name="category" [(ngModel)]="report.category" required><option value="" disabled>Selecione</option>@for (category of categories.slice(1); track category) { <option [value]="category">{{ category }}</option> }</select></label>
+            <label>Data<input name="date" [(ngModel)]="report.date" type="date" required /></label>
+          </div>
+          <label>Local no campus<input name="location" [(ngModel)]="report.location" required maxlength="100" placeholder="Ex.: Biblioteca" /></label>
+          <label>Detalhes <span class="optional-label">opcional</span><textarea name="description" [(ngModel)]="report.description" rows="3" maxlength="300" placeholder="Cor, marca ou alguma característica que ajude a identificar"></textarea></label>
+          <div class="form-notice"><span>i</span> {{ apiConnected ? 'O anúncio será salvo na API.' : 'Sem API conectada, o anúncio fica só nesta sessão.' }}</div>
+          <button class="button button-primary submit-button" type="submit">Adicionar anúncio <span aria-hidden="true">→</span></button>
+        </form>
+      </section>
+    </div>
+  }
+
+  @if (activeModal === 'details' && selectedItem; as item) {
+    <div class="modal-backdrop" (click)="closeModal()">
+      <section class="modal-card details-modal" role="dialog" aria-modal="true" aria-labelledby="details-title" (click)="$event.stopPropagation()">
+        <button class="modal-close" type="button" (click)="closeModal()" aria-label="Fechar">×</button>
+        <div class="detail-art {{ item.color }}"><span class="item-status" [class.status-lost]="item.type === 'Perdido'">{{ item.type }}</span><span class="detail-emoji" aria-hidden="true">{{ item.icon }}</span></div>
+        <div class="item-meta detail-meta"><span>{{ item.category }}</span><span class="meta-dot"></span><span>{{ item.date }}</span></div>
+        <h2 id="details-title">{{ item.title }}</h2>
+        <p class="detail-description">{{ item.description }}</p>
+        <div class="detail-location"><span aria-hidden="true">⌖</span><div><small>Local</small><strong>{{ item.location }}</strong></div></div>
+        <div class="form-notice"><span>i</span> A solicitação de recuperação será conectada quando o backend estiver pronto.</div>
+        <button class="button button-primary submit-button" type="button" (click)="closeModal(); submittedMessage = 'A solicitação de recuperação será habilitada na próxima etapa.'">Tenho interesse <span aria-hidden="true">→</span></button>
+      </section>
+    </div>
+  }
+</div>

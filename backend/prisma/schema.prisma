@@ -1,0 +1,46 @@
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum ItemType {
+  LOST
+  FOUND
+}
+
+enum ItemCategory {
+  ACCESSORIES
+  ELECTRONICS
+  SCHOOL_SUPPLIES
+  BOTTLES
+  DOCUMENTS
+  OTHER
+}
+
+enum ItemStatus {
+  ACTIVE
+  CLAIM_REQUESTED
+  RETURNED
+}
+
+model Item {
+  id          String       @id @default(cuid())
+  title       String       @db.VarChar(120)
+  description String?      @db.VarChar(1000)
+  type        ItemType
+  category    ItemCategory
+  location    String       @db.VarChar(160)
+  occurredAt  DateTime     @db.Timestamptz(3)
+  status      ItemStatus   @default(ACTIVE)
+  imageUrl    String?      @db.VarChar(2048)
+  createdAt   DateTime     @default(now()) @db.Timestamptz(3)
+  updatedAt   DateTime     @updatedAt @db.Timestamptz(3)
+
+  @@index([status, createdAt])
+  @@index([type, status])
+  @@index([category, status])
+}
