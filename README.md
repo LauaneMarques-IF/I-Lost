@@ -62,6 +62,18 @@ Para compilar ambos:
 npm run build
 ```
 
+## Preparar hospedagem com Docker
+
+A configuração incluída usa um servidor com Docker Compose, PostgreSQL 18 e Caddy como proxy HTTPS. Ela mantém o banco, as fotos enviadas e os dados de certificados em volumes persistentes; o PostgreSQL não publica uma porta para a internet.
+
+1. Copie `.env.deploy.example` para `.env` (`Copy-Item .env.deploy.example .env`) e preencha `DOMAIN`, `POSTGRES_PASSWORD`, `GOOGLE_CLIENT_ID` e `JWT_SECRET`. Use um domínio controlado pelo campus/equipe e uma senha de banco URL-safe (letras e números, sem `@`, `:`, `/` ou `?`). Não envie nem faça commit do `.env`.
+2. Aponte o DNS do domínio para o servidor e permita tráfego externo nas portas 80 e 443. O Caddy obtém e renova os certificados HTTPS automaticamente quando DNS e portas estão configurados corretamente ([documentação oficial](https://caddyserver.com/docs/automatic-https)).
+3. No Google Cloud, adicione `https://seu-dominio` às origens JavaScript autorizadas do mesmo OAuth Client ID.
+4. No servidor, rode `docker compose --profile ops run --rm migrate` para aplicar as migrations e `docker compose up -d --build` para iniciar o site e a API.
+5. Entre uma vez com a conta institucional administradora e então promova-a com `docker compose exec api node dist/scripts/promote-admin.js usuario@ifal.edu.br`.
+
+Para publicar atualizações, obtenha o código novo, rode novamente a migration do passo 4 e depois `docker compose up -d --build`. Planeje backups separados dos volumes `postgres_data` e `item_uploads`; volumes persistentes protegem contra reinício do container, mas não substituem backup.
+
 ## Primeiro administrador
 
 Entre uma vez na aplicação com a conta institucional que será administradora. Depois, na raiz do projeto, promova a conta pelo e-mail institucional:

@@ -15,6 +15,7 @@
     "build:backend": "npm run build --workspace=backend",
     "db:generate": "npm run db:generate --workspace=backend",
     "db:migrate": "npm run db:migrate --workspace=backend",
+    "db:deploy": "npm run db:deploy --workspace=backend",
     "db:promote-admin": "npm run db:promote-admin --workspace=backend --"
   },
   "overrides": {

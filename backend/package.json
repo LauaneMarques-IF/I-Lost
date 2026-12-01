@@ -9,6 +9,7 @@
     "start:dev": "nest start --watch",
     "db:generate": "prisma generate",
     "db:migrate": "prisma migrate dev",
+    "db:deploy": "prisma migrate deploy",
     "db:studio": "prisma studio",
     "db:promote-admin": "npm run build && node dist/scripts/promote-admin.js"
   },
