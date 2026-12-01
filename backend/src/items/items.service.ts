@@ -10,7 +10,7 @@ export class ItemsService {
 
   findAll(query: ListItemsDto) {
     const where: Prisma.ItemWhereInput = {
-      status: ItemStatus.ACTIVE,
+      status: { in: [ItemStatus.ACTIVE, ItemStatus.CLAIM_REQUESTED] },
       ...(query.type ? { type: query.type } : {}),
       ...(query.category ? { category: query.category } : {}),
       ...(query.search
@@ -33,11 +33,11 @@ export class ItemsService {
 
   findOne(id: string) {
     return this.prisma.item.findFirst({
-      where: { id, status: ItemStatus.ACTIVE },
+      where: { id, status: { in: [ItemStatus.ACTIVE, ItemStatus.CLAIM_REQUESTED] } },
     });
   }
 
-  create(data: CreateItemDto) {
+  create(data: CreateItemDto, reporterId: string, imageUrl?: string) {
     return this.prisma.item.create({
       data: {
         title: data.title.trim(),
@@ -46,6 +46,8 @@ export class ItemsService {
         category: data.category,
         location: data.location.trim(),
         occurredAt: new Date(data.occurredAt),
+        reporterId,
+        imageUrl,
       },
     });
   }

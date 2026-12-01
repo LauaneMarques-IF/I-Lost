@@ -7,5 +7,6 @@ coverage/
 !.env.example
 *.log
 backend/dist/
+backend/uploads/
 backend/src/generated/prisma/
 backend/*.tsbuildinfo

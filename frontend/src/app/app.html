@@ -10,10 +10,21 @@
         <a class="nav-link active" href="#inicio">Início</a>
         <a class="nav-link" href="#itens">Explorar itens</a>
         <a class="nav-link" href="#como-funciona">Como funciona</a>
+        @if (user) { <a class="nav-link" href="#notifications">Avisos @if (unreadNotificationCount > 0) { <span class="notification-nav-count">{{ unreadNotificationCount }}</span> }</a> }
       </nav>
 
       <div class="header-actions">
-        <button class="login-button" type="button" (click)="submittedMessage = 'A autenticação será conectada na próxima etapa.'">Entrar</button>
+        @if (!authReady) {
+          <span class="login-button">Verificando sessão…</span>
+        } @else {
+          @if (user; as signedInUser) {
+            @if (signedInUser.role === 'ADMIN') { <a class="login-button admin-entry" href="#admin-panel">Painel administrativo</a> }
+            <span class="login-button">{{ signedInUser.name }}</span>
+            <button class="login-button" type="button" (click)="signOut()">Sair</button>
+          } @else {
+            <button class="login-button" type="button" (click)="activeModal = 'login'; beginGoogleSignIn()">Entrar</button>
+          }
+        }
         <button class="button button-primary button-small" type="button" (click)="openReport('Perdido')">
           <span class="plus" aria-hidden="true">+</span> Anunciar item
         </button>
@@ -56,6 +67,44 @@
       <div class="hero-bottom-line"><span></span><span>ENCONTRE · DEVOLVA · CONECTE</span><span></span></div>
     </section>
 
+    @if (user) {
+      <section id="notifications" class="account-section notification-section" aria-labelledby="notifications-title">
+        <div class="section-heading">
+          <div><div class="eyebrow section-eyebrow"><span class="eyebrow-dot"></span> AVISOS DA CONTA</div><h2 id="notifications-title">Notificações <span class="item-count">{{ unreadNotificationCount }}</span></h2><p class="section-description">Acompanhe novas solicitações e decisões da equipe do campus.</p></div>
+          <div class="notification-actions"><button class="text-link" type="button" (click)="refreshNotifications()">Atualizar</button>@if (unreadNotificationCount > 0) { <button class="text-link" type="button" (click)="markAllNotificationsRead()">Marcar todas como lidas</button> }</div>
+        </div>
+        <div class="notification-list">
+          @for (notification of notifications; track notification.id) {
+            <article class="notification-card" [class.unread]="!notification.readAt">
+              <div><div class="notification-heading"><h3>{{ notification.title }}</h3><time>{{ formatNotificationDate(notification.createdAt) }}</time></div><p>{{ notification.message }}</p></div>
+              @if (!notification.readAt) { <button class="notification-read" type="button" (click)="markNotificationRead(notification)">Marcar como lida</button> }
+            </article>
+          } @empty { <div class="notification-empty">Você não tem notificações por enquanto.</div> }
+        </div>
+      </section>
+      <section class="how-section account-section">
+        <div class="how-heading"><div class="eyebrow"><span class="eyebrow-dot"></span> SUA CONTA</div><h2>Minhas solicitações</h2><p>Acompanhe os pedidos de recuperação enviados.</p></div>
+        <div class="steps-grid">
+          @for (claim of myClaims; track claim.id) {
+            <article class="step-card"><span class="step-number">{{ claim.status }}</span><h3>{{ claim.item.title }}</h3><p>{{ claim.message }}</p>@if (claim.adminNote) { <p>{{ claim.adminNote }}</p> }</article>
+          } @empty { <p>Você ainda não enviou solicitações de recuperação.</p> }
+        </div>
+      </section>
+    }
+    @if (user?.role === 'ADMIN') {
+      <section id="admin-panel" class="how-section account-section admin-panel">
+        <div class="how-heading"><div class="eyebrow"><span class="eyebrow-dot"></span> ADMINISTRAÇÃO</div><h2>Painel administrativo</h2><p>Revise anúncios e decida solicitações de recuperação.</p><p>Na fila: {{ adminStats['pendingItems'] ?? 0 }} anúncios · {{ adminStats['pendingClaims'] ?? 0 }} solicitações</p><p>Os avisos aos usuários são enviados automaticamente quando chega um pedido e após sua decisão. Não é necessário redigir notificações manualmente.</p></div>
+        <div class="steps-grid">
+          @for (item of adminItems; track item.id) {
+            <article class="step-card"><span class="step-number">{{ item.type === 'LOST' ? 'Perdido' : 'Encontrado' }}</span><h3>{{ item.title }}</h3><p>{{ item.location }} · {{ item.reporter?.email }}</p><button type="button" (click)="reviewItem(item.id, 'APPROVE')">Aprovar</button><button type="button" (click)="reviewItem(item.id, 'REJECT')">Rejeitar</button></article>
+          } @empty { <p>Nenhum anúncio aguardando revisão.</p> }
+          @for (claim of adminClaims; track claim.id) {
+            <article class="step-card"><span class="step-number">Solicitação de recuperação</span><h3>{{ claim.item.title }}</h3><p>{{ claim.requester.name }} ({{ claim.requester.email }}) · {{ claim.message }}</p><button type="button" (click)="decideClaim(claim.id, 'APPROVE')">Confirmar devolução</button><button type="button" (click)="decideClaim(claim.id, 'REJECT')">Rejeitar</button></article>
+          } @empty { <p>Nenhuma solicitação aguardando análise.</p> }
+        </div>
+      </section>
+    }
+
     <section class="items-section" id="itens">
       <div class="section-heading">
         <div>
@@ -95,7 +144,8 @@
           <article class="item-card">
             <button class="item-image {{ item.color }}" type="button" (click)="openDetails(item)" [attr.aria-label]="'Ver detalhes: ' + item.title">
               <span class="item-status" [class.status-lost]="item.type === 'Perdido'">{{ item.type }}</span>
-              <span class="item-emoji" aria-hidden="true">{{ item.icon }}</span>
+              @if (item.imageUrl) { <img class="item-photo" [src]="item.imageUrl" [alt]="item.title" /> }
+              @else { <span class="item-emoji" aria-hidden="true">{{ item.icon }}</span> }
               <span class="image-decoration"></span>
             </button>
             <div class="item-card-body">
@@ -133,7 +183,7 @@
         <button class="modal-close" type="button" (click)="closeModal()" aria-label="Fechar">×</button>
         <div class="modal-kicker">IFAL · CAMPUS VIÇOSA</div>
         <h2 id="report-title">{{ reportType === 'Perdido' ? 'Perdeu um objeto?' : 'Encontrou um objeto?' }}</h2>
-        <p class="modal-intro">Preencha os dados para criar um anúncio demonstrativo.</p>
+        <p class="modal-intro">Preencha os dados. O anúncio ficará visível após a revisão da equipe.</p>
         <form (ngSubmit)="submitReport()">
           <label>Nome do objeto<input name="title" [(ngModel)]="report.title" required maxlength="80" placeholder="Ex.: Garrafa térmica" /></label>
           <div class="form-row">
@@ -142,7 +192,9 @@
           </div>
           <label>Local no campus<input name="location" [(ngModel)]="report.location" required maxlength="100" placeholder="Ex.: Biblioteca" /></label>
           <label>Detalhes <span class="optional-label">opcional</span><textarea name="description" [(ngModel)]="report.description" rows="3" maxlength="300" placeholder="Cor, marca ou alguma característica que ajude a identificar"></textarea></label>
-          <div class="form-notice"><span>i</span> {{ apiConnected ? 'O anúncio será salvo na API.' : 'Sem API conectada, o anúncio fica só nesta sessão.' }}</div>
+          <label>Foto do objeto <span class="optional-label">opcional · JPEG, PNG ou WebP · até 5 MB</span><input name="photo" type="file" accept="image/jpeg,image/png,image/webp" (change)="selectReportPhoto($event)" /></label>
+          @if (photoPreview) { <div class="photo-preview"><img [src]="photoPreview" alt="Prévia da foto selecionada" /><button type="button" class="text-link" (click)="removeReportPhoto()">Remover foto</button></div> }
+          <div class="form-notice"><span>i</span> {{ apiConnected ? 'O anúncio será enviado para revisão.' : 'A API ainda não está conectada.' }}</div>
           <button class="button button-primary submit-button" type="submit">Adicionar anúncio <span aria-hidden="true">→</span></button>
         </form>
       </section>
@@ -153,14 +205,31 @@
     <div class="modal-backdrop" (click)="closeModal()">
       <section class="modal-card details-modal" role="dialog" aria-modal="true" aria-labelledby="details-title" (click)="$event.stopPropagation()">
         <button class="modal-close" type="button" (click)="closeModal()" aria-label="Fechar">×</button>
-        <div class="detail-art {{ item.color }}"><span class="item-status" [class.status-lost]="item.type === 'Perdido'">{{ item.type }}</span><span class="detail-emoji" aria-hidden="true">{{ item.icon }}</span></div>
+        <div class="detail-art {{ item.color }}"><span class="item-status" [class.status-lost]="item.type === 'Perdido'">{{ item.type }}</span>@if (item.imageUrl) { <img class="item-photo" [src]="item.imageUrl" [alt]="item.title" /> } @else { <span class="detail-emoji" aria-hidden="true">{{ item.icon }}</span> }</div>
         <div class="item-meta detail-meta"><span>{{ item.category }}</span><span class="meta-dot"></span><span>{{ item.date }}</span></div>
         <h2 id="details-title">{{ item.title }}</h2>
         <p class="detail-description">{{ item.description }}</p>
         <div class="detail-location"><span aria-hidden="true">⌖</span><div><small>Local</small><strong>{{ item.location }}</strong></div></div>
-        <div class="form-notice"><span>i</span> A solicitação de recuperação será conectada quando o backend estiver pronto.</div>
-        <button class="button button-primary submit-button" type="button" (click)="closeModal(); submittedMessage = 'A solicitação de recuperação será habilitada na próxima etapa.'">Tenho interesse <span aria-hidden="true">→</span></button>
+        @if (user && item.reporterId && user.id === item.reporterId) {
+          <div class="form-notice"><span>i</span> Você publicou este anúncio. Outra conta deve enviar a solicitação de recuperação.</div>
+        } @else {
+          <div class="form-notice"><span>i</span> As solicitações são analisadas pela equipe do campus.</div>
+          <button class="button button-primary submit-button" type="button" (click)="requestClaim()">Tenho interesse <span aria-hidden="true">→</span></button>
+        }
       </section>
     </div>
+  }
+  @if (activeModal === 'login') {
+    <div class="modal-backdrop" (click)="closeModal()"><section class="modal-card details-modal" role="dialog" aria-modal="true" aria-labelledby="login-title" (click)="$event.stopPropagation()">
+      <button class="modal-close" type="button" (click)="closeModal()" aria-label="Fechar">×</button><div class="modal-kicker">ACESSO INSTITUCIONAL</div><h2 id="login-title">Entre com sua conta IFAL</h2><p class="modal-intro">Use seu e-mail institucional de servidor ou estudante.</p>
+      <div id="google-signin-button" class="google-button-slot"></div>
+      <button class="button button-primary submit-button" type="button" (click)="beginGoogleSignIn()">Continuar com Google institucional</button>
+      @if (!googleClientId) { <p class="form-notice">O Google Client ID precisa ser configurado em app-config.json.</p> }
+    </section></div>
+  }
+  @if (activeModal === 'claim' && selectedItem; as item) {
+    <div class="modal-backdrop" (click)="closeModal()"><section class="modal-card details-modal" role="dialog" aria-modal="true" aria-labelledby="claim-title" (click)="$event.stopPropagation()">
+      <button class="modal-close" type="button" (click)="closeModal()" aria-label="Fechar">×</button><div class="modal-kicker">SOLICITAÇÃO DE RECUPERAÇÃO</div><h2 id="claim-title">Esse item é seu?</h2><p class="modal-intro">Conte algum detalhe que ajude a equipe a confirmar que o objeto pertence a você.</p><label>Mensagem<textarea [(ngModel)]="claimMessage" rows="4" maxlength="500" placeholder="Descreva uma característica que não esteja no anúncio"></textarea></label><button class="button button-primary submit-button" type="button" (click)="submitClaim()">Enviar solicitação</button>
+    </section></div>
   }
 </div>

@@ -19,6 +19,8 @@ export interface ApiItemRecord {
   category: ApiItemCategory;
   location: string;
   occurredAt: string;
+  imageUrl: string | null;
+  reporterId: string | null;
   status: 'ACTIVE' | 'CLAIM_REQUESTED' | 'RETURNED';
   createdAt: string;
 }
@@ -40,7 +42,15 @@ export class ItemsApiService {
     return this.http.get<ApiItemRecord[]>('/api/items?take=50');
   }
 
-  createItem(payload: CreateItemPayload): Observable<ApiItemRecord> {
-    return this.http.post<ApiItemRecord>('/api/items', payload);
+  createItem(payload: CreateItemPayload, photo?: File): Observable<ApiItemRecord> {
+    const formData = new FormData();
+    formData.append('title', payload.title);
+    if (payload.description) formData.append('description', payload.description);
+    formData.append('type', payload.type);
+    formData.append('category', payload.category);
+    formData.append('location', payload.location);
+    formData.append('occurredAt', payload.occurredAt);
+    if (photo) formData.append('photo', photo, photo.name);
+    return this.http.post<ApiItemRecord>('/api/items', formData, { withCredentials: true });
   }
 }

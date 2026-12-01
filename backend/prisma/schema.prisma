@@ -22,9 +22,41 @@ enum ItemCategory {
 }
 
 enum ItemStatus {
+  PENDING_REVIEW
   ACTIVE
   CLAIM_REQUESTED
   RETURNED
+  REJECTED
+}
+
+enum UserRole {
+  USER
+  ADMIN
+}
+
+enum ClaimRequestStatus {
+  PENDING
+  APPROVED
+  REJECTED
+}
+
+enum NotificationType {
+  CLAIM_RECEIVED
+  CLAIM_APPROVED
+  CLAIM_REJECTED
+}
+
+model User {
+  id        String        @id @default(cuid())
+  googleSub String        @unique
+  email     String        @unique @db.VarChar(254)
+  name      String        @db.VarChar(120)
+  role      UserRole      @default(USER)
+  items     Item[]
+  claims    ClaimRequest[]
+  notifications Notification[]
+  createdAt DateTime      @default(now()) @db.Timestamptz(3)
+  updatedAt DateTime      @updatedAt @db.Timestamptz(3)
 }
 
 model Item {
@@ -35,12 +67,50 @@ model Item {
   category    ItemCategory
   location    String       @db.VarChar(160)
   occurredAt  DateTime     @db.Timestamptz(3)
-  status      ItemStatus   @default(ACTIVE)
+  status      ItemStatus   @default(PENDING_REVIEW)
   imageUrl    String?      @db.VarChar(2048)
+  reporterId  String?
   createdAt   DateTime     @default(now()) @db.Timestamptz(3)
   updatedAt   DateTime     @updatedAt @db.Timestamptz(3)
+  reporter    User?        @relation(fields: [reporterId], references: [id], onDelete: SetNull)
+  claims      ClaimRequest[]
 
   @@index([status, createdAt])
   @@index([type, status])
   @@index([category, status])
+  @@index([reporterId])
+}
+
+model ClaimRequest {
+  id           String             @id @default(cuid())
+  itemId       String
+  requesterId  String
+  message      String             @db.VarChar(500)
+  status       ClaimRequestStatus @default(PENDING)
+  adminNote    String?            @db.VarChar(500)
+  createdAt    DateTime           @default(now()) @db.Timestamptz(3)
+  updatedAt    DateTime           @updatedAt @db.Timestamptz(3)
+  item         Item               @relation(fields: [itemId], references: [id], onDelete: Cascade)
+  requester    User               @relation(fields: [requesterId], references: [id], onDelete: Restrict)
+  notifications Notification[]
+
+  @@index([status, createdAt])
+  @@index([itemId, status])
+  @@index([requesterId, createdAt])
+}
+
+model Notification {
+  id             String           @id @default(cuid())
+  userId         String
+  claimRequestId String?
+  type           NotificationType
+  title          String           @db.VarChar(120)
+  message        String           @db.VarChar(500)
+  readAt         DateTime?        @db.Timestamptz(3)
+  createdAt      DateTime         @default(now()) @db.Timestamptz(3)
+  user           User             @relation(fields: [userId], references: [id], onDelete: Cascade)
+  claimRequest   ClaimRequest?    @relation(fields: [claimRequestId], references: [id], onDelete: SetNull)
+
+  @@index([userId, createdAt])
+  @@index([claimRequestId])
 }
